@@ -190,14 +190,14 @@ CREATE INDEX idx_audit_case ON audit_logs(case_id);
 CREATE OR REPLACE FUNCTION generate_case_number()
 RETURNS TEXT AS $$
 DECLARE
-  yr  TEXT := TO_CHAR(NOW(), 'YYYY');
-  seq INTEGER;
+  yr       TEXT := TO_CHAR(NOW(), 'YYYY');
+  next_num INTEGER;
 BEGIN
   SELECT COALESCE(MAX(CAST(SPLIT_PART(case_number, '-', 2) AS INTEGER)), 0) + 1
-  INTO seq
+  INTO next_num
   FROM cases
   WHERE case_number LIKE yr || '-%';
-  RETURN yr || '-' || LPAD(seq::TEXT, 4, '0');
+  RETURN yr || '-' || LPAD(next_num::TEXT, 4, '0');
 END;
 $$ LANGUAGE plpgsql;
 
