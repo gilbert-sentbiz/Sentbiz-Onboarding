@@ -187,19 +187,14 @@ CREATE INDEX idx_audit_case ON audit_logs(case_id);
 -- HELPERS
 -- ─────────────────────────────────────────────
 
+CREATE SEQUENCE IF NOT EXISTS case_number_seq;
+
 CREATE OR REPLACE FUNCTION generate_case_number()
-RETURNS TEXT AS $$
-DECLARE
-  yr       TEXT := TO_CHAR(NOW(), 'YYYY');
-  next_num INTEGER;
-BEGIN
-  SELECT COALESCE(MAX(CAST(SPLIT_PART(case_number, '-', 2) AS INTEGER)), 0) + 1
-  INTO next_num
-  FROM cases
-  WHERE case_number LIKE yr || '-%';
-  RETURN yr || '-' || LPAD(next_num::TEXT, 4, '0');
-END;
-$$ LANGUAGE plpgsql;
+RETURNS TEXT
+LANGUAGE sql
+AS $$
+  SELECT TO_CHAR(NOW(), 'YYYY') || '-' || LPAD(nextval('case_number_seq')::TEXT, 4, '0');
+$$;
 
 CREATE OR REPLACE FUNCTION set_updated_at()
 RETURNS TRIGGER AS $$
