@@ -4,8 +4,806 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>계약 온보딩 플랫폼 — 와이어프레임</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif; background: #F0F2F5; color: #1A1A2E; font-size: 14px; }
+  .app { display: flex; height: 100vh; overflow: hidden; }
+  .sidebar { width: 220px; background: #1E3A5F; flex-shrink: 0; display: flex; flex-direction: column; }
+  .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+  .topbar { height: 52px; background: #fff; border-bottom: 1px solid #E5E7EB; display: flex; align-items: center; padding: 0 20px; gap: 12px; flex-shrink: 0; }
+  .content { flex: 1; overflow-y: auto; padding: 20px; }
+  .portal-switcher { display: flex; border-bottom: 1px solid #E5E7EB; background: #fff; }
+  .portal-tab { padding: 10px 20px; cursor: pointer; font-size: 13px; font-weight: 500; color: #6B7280; border-bottom: 2px solid transparent; transition: all 0.15s; white-space: nowrap; }
+  .portal-tab.active { color: #1E3A5F; border-bottom-color: #2E7DD1; }
+  .portal-tab:hover:not(.active) { color: #374151; background: #F9FAFB; }
+  .sidebar-logo { padding: 16px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+  .sidebar-logo span { font-size: 13px; font-weight: 600; color: #fff; }
+  .sidebar-logo small { display: block; font-size: 10px; color: rgba(255,255,255,0.5); margin-top: 2px; }
+  .sidebar-nav { flex: 1; padding: 8px 0; }
+  .nav-item { display: flex; align-items: center; gap: 8px; padding: 9px 16px; cursor: pointer; color: rgba(255,255,255,0.7); font-size: 13px; transition: all 0.15s; }
+  .nav-item:hover { background: rgba(255,255,255,0.08); color: #fff; }
+  .nav-item.active { background: rgba(46,125,209,0.3); color: #fff; border-right: 2px solid #2E7DD1; }
+  .nav-icon { width: 16px; height: 16px; opacity: 0.8; }
+  .nav-badge { margin-left: auto; background: #EF4444; color: #fff; font-size: 10px; border-radius: 8px; padding: 1px 5px; }
+  .sidebar-user { padding: 12px 16px; border-top: 1px solid rgba(255,255,255,0.1); font-size: 12px; color: rgba(255,255,255,0.6); }
+  .sidebar-user strong { display: block; color: #fff; margin-bottom: 1px; }
+  .topbar-title { font-size: 15px; font-weight: 600; color: #1E3A5F; }
+  .topbar-sub { font-size: 12px; color: #9CA3AF; margin-left: 4px; }
+  .topbar-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+  .btn { padding: 6px 14px; border-radius: 6px; font-size: 12px; font-weight: 500; cursor: pointer; border: 1px solid; transition: all 0.15s; }
+  .btn-primary { background: #2E7DD1; color: #fff; border-color: #2E7DD1; }
+  .btn-primary:hover { background: #1E6BBF; }
+  .btn-ghost { background: transparent; color: #374151; border-color: #D1D5DB; }
+  .btn-ghost:hover { background: #F3F4F6; }
+  .card { background: #fff; border-radius: 10px; border: 1px solid #E5E7EB; padding: 16px; }
+  .card-title { font-size: 13px; font-weight: 600; color: #1E3A5F; margin-bottom: 12px; }
+  .card-grid { display: grid; gap: 12px; }
+  .card-grid-4 { grid-template-columns: repeat(4, 1fr); }
+  .stat { background: #F8FAFC; border-radius: 8px; border: 1px solid #E5E7EB; padding: 14px; }
+  .stat-label { font-size: 11px; color: #9CA3AF; margin-bottom: 4px; }
+  .stat-value { font-size: 22px; font-weight: 600; color: #1E3A5F; }
+  .stat-value.green { color: #059669; }
+  .stat-value.amber { color: #D97706; }
+  .doc-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; border: 1px solid #E5E7EB; margin-bottom: 6px; cursor: pointer; transition: all 0.15s; background: #fff; }
+  .doc-item:hover { border-color: #93C5FD; background: #EFF6FF; }
+  .doc-item.rejected { border-color: #FECACA; background: #FFF5F5; }
+  .doc-icon { width: 32px; height: 32px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0; }
+  .doc-icon.pdf { background: #FEF2F2; }
+  .doc-icon.img { background: #F0FDF4; }
+  .doc-icon.empty { background: #F9FAFB; border: 1.5px dashed #D1D5DB; font-size:18px; color:#D1D5DB; }
+  .doc-info { flex: 1; min-width: 0; }
+  .doc-name { font-size: 12px; font-weight: 500; color: #374151; }
+  .doc-meta { font-size: 11px; color: #9CA3AF; margin-top: 1px; }
+  .doc-reject-reason { font-size: 10px; color: #DC2626; margin-top: 2px; }
+  .badge { display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 10px; font-size: 10px; font-weight: 500; white-space: nowrap; }
+  .badge-blue { background: #EFF6FF; color: #1D4ED8; }
+  .badge-green { background: #F0FDF4; color: #166534; }
+  .badge-amber { background: #FFFBEB; color: #92400E; }
+  .badge-red { background: #FEF2F2; color: #991B1B; }
+  .badge-gray { background: #F3F4F6; color: #6B7280; }
+  .upload-zone { border: 2px dashed #93C5FD; border-radius: 10px; background: #EFF6FF; padding: 24px; text-align: center; cursor: pointer; transition: all 0.15s; }
+  .upload-zone:hover { border-color: #2E7DD1; background: #DBEAFE; }
+  .upload-zone p { font-size: 12px; color: #3B82F6; font-weight: 500; margin-bottom: 4px; }
+  .upload-zone small { font-size: 11px; color: #9CA3AF; }
+  .data-table { width: 100%; border-collapse: collapse; }
+  .data-table th { text-align: left; font-size: 11px; font-weight: 600; color: #6B7280; padding: 8px 12px; border-bottom: 1px solid #E5E7EB; background: #F9FAFB; }
+  .data-table td { padding: 10px 12px; border-bottom: 1px solid #F3F4F6; font-size: 12px; color: #374151; }
+  .data-table tr:hover td { background: #F9FAFB; }
+  .data-table tr.selected td { background: #EFF6FF; }
+  .progress { height: 6px; background: #E5E7EB; border-radius: 3px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 3px; background: #2E7DD1; }
+  .progress-fill.green { background: #10B981; }
+  .progress-fill.amber { background: #F59E0B; }
+  .timeline-item { display: flex; gap: 10px; padding-bottom: 14px; position: relative; }
+  .timeline-item:not(:last-child):before { content: ''; position: absolute; left: 15px; top: 28px; bottom: 0; width: 1px; background: #E5E7EB; }
+  .timeline-dot { width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 12px; }
+  .timeline-dot.blue { background: #EFF6FF; border: 1px solid #BFDBFE; }
+  .timeline-dot.green { background: #F0FDF4; border: 1px solid #BBF7D0; }
+  .timeline-dot.amber { background: #FFFBEB; border: 1px solid #FDE68A; }
+  .timeline-content { flex: 1; padding-top: 4px; }
+  .timeline-title { font-size: 12px; font-weight: 500; color: #374151; }
+  .timeline-time { font-size: 11px; color: #9CA3AF; }
+  .tabs { display: flex; border-bottom: 1px solid #E5E7EB; margin-bottom: 16px; }
+  .tab { padding: 8px 14px; cursor: pointer; font-size: 12px; font-weight: 500; color: #6B7280; border-bottom: 2px solid transparent; transition: all 0.15s; }
+  .tab.active { color: #2E7DD1; border-bottom-color: #2E7DD1; }
+  .tab:hover:not(.active) { color: #374151; }
+  .divider { height: 1px; background: #F3F4F6; margin: 14px 0; }
+  .input-group { margin-bottom: 12px; }
+  .input-group label { display: block; font-size: 11px; font-weight: 500; color: #6B7280; margin-bottom: 4px; }
+  .input-field { width: 100%; padding: 7px 10px; border: 1px solid #D1D5DB; border-radius: 6px; font-size: 12px; color: #374151; outline: none; transition: border 0.15s; background: #fff; }
+  .input-field:focus { border-color: #2E7DD1; }
+  .alert { padding: 10px 12px; border-radius: 8px; font-size: 12px; margin-bottom: 12px; display: flex; align-items: flex-start; gap: 8px; }
+  .alert-info { background: #EFF6FF; border: 1px solid #BFDBFE; color: #1D4ED8; }
+  .screen { display: none; }
+  .screen.active { display: flex; flex-direction: column; }
+  .screen.active.email-screen { align-items: center; justify-content: center; }
+  .customer-app { display: flex; flex-direction: column; height: calc(100vh - 41px); }
+  .customer-subnav { background:#fff; padding: 10px 20px; border-bottom: 1px solid #E5E7EB; display:flex; gap:4px; align-items:center; }
+  .customer-nav-item { padding: 7px 14px; border-radius: 20px; font-size: 12px; font-weight: 500; cursor: pointer; transition: all 0.15s; color: #6B7280; background: #fff; border: 1px solid #E5E7EB; }
+  .customer-nav-item.active { background: #1E3A5F; color: #fff; border-color: #1E3A5F; }
+  .row { display: flex; gap: 12px; }
+  .col-main { flex: 1; min-width: 0; }
+  .col-side { width: 260px; flex-shrink: 0; }
+  .biz-type-selector { display: flex; gap: 10px; margin-bottom: 16px; }
+  .biz-type-card { flex: 1; border: 2px solid #E5E7EB; border-radius: 10px; padding: 14px 16px; cursor: pointer; transition: all 0.15s; background: #fff; }
+  .biz-type-card:hover { border-color: #93C5FD; background: #F8FBFF; }
+  .biz-type-card.selected { border-color: #2E7DD1; background: #EFF6FF; }
+  .biz-type-card .biz-icon { font-size: 22px; margin-bottom: 6px; }
+  .biz-type-card .biz-name { font-size: 13px; font-weight: 600; color: #1E3A5F; }
+  .biz-type-card .biz-desc { font-size: 11px; color: #9CA3AF; margin-top: 2px; }
+  .biz-type-card.selected .biz-desc { color: #3B82F6; }
+  .email-screen { flex: 1; background: #F0F2F5; }
+  .email-card { background: #fff; border-radius: 12px; border: 1px solid #E5E7EB; padding: 32px; width: 380px; }
+  .email-card-logo { background: #1E3A5F; width: 40px; height: 40px; border-radius: 8px; display: flex; align-items: center; justify-content: center; margin-bottom: 20px; }
+  .email-card-logo span { color: #fff; font-weight: 700; font-size: 16px; }
+  .email-card h2 { font-size: 18px; font-weight: 600; color: #1E3A5F; margin-bottom: 6px; }
+  .email-card p { font-size: 12px; color: #9CA3AF; margin-bottom: 20px; }
+  .case-status { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 10px; font-size: 11px; font-weight: 500; }
+  .case-status:before { content: ''; width: 6px; height: 6px; border-radius: 50%; }
+  .status-collecting { background: #EFF6FF; color: #1D4ED8; }.status-collecting:before { background: #2E7DD1; }
+  .status-review { background: #FFFBEB; color: #92400E; }.status-review:before { background: #F59E0B; }
+  .status-done { background: #F0FDF4; color: #166534; }.status-done:before { background: #10B981; }
+  .status-hold { background: #F3F4F6; color: #6B7280; }.status-hold:before { background: #9CA3AF; }
+  .notif-panel { position: absolute; right: 16px; top: 52px; width: 300px; background: #fff; border: 1px solid #E5E7EB; border-radius: 10px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); z-index: 100; padding: 12px; display: none; }
+  .notif-panel.show { display: block; }
+  .notif-panel-title { font-size: 12px; font-weight: 600; color: #1E3A5F; margin-bottom: 10px; }
+  .notif-item { padding: 8px; border-radius: 6px; margin-bottom: 4px; cursor: pointer; transition: background 0.15s; }
+  .notif-item:hover { background: #F9FAFB; }
+  .notif-item.unread { background: #EFF6FF; }
+  .notif-title { font-size: 11px; font-weight: 500; color: #374151; }
+  .notif-desc { font-size: 10px; color: #9CA3AF; margin-top: 1px; }
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: none; align-items: center; justify-content: center; z-index: 200; }
+  .modal-overlay.show { display: flex; }
+  .modal { background: #fff; border-radius: 12px; width: 480px; overflow: hidden; }
+  .modal-header { padding: 14px 16px; border-bottom: 1px solid #E5E7EB; display: flex; align-items: center; gap: 10px; }
+  .modal-title { font-size: 13px; font-weight: 600; color: #1E3A5F; flex: 1; }
+  .modal-body { padding: 16px; }
+  .modal-preview { background: #F9FAFB; border-radius: 8px; height: 200px; display: flex; align-items: center; justify-content: center; border: 1px solid #E5E7EB; margin-bottom: 12px; }
+  .modal-footer { padding: 12px 16px; border-top: 1px solid #E5E7EB; display: flex; gap: 8px; justify-content: flex-end; }
+  .nego-bubble { border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; max-width: 80%; }
+  .nego-bubble.right { margin-left: auto; background: #EFF6FF; border: 1px solid #BFDBFE; }
+  .nego-bubble.left { background: #F9FAFB; border: 1px solid #E5E7EB; }
+  .nego-amount { font-size: 16px; font-weight: 600; color: #1E3A5F; }
+  .nego-meta { font-size: 10px; color: #9CA3AF; margin-top: 2px; }
+  .nego-agreed { border: 1px solid #BBF7D0; background: #F0FDF4; border-radius: 8px; padding: 10px 12px; text-align: center; margin-bottom: 12px; }
+</style>
 </head>
 <body>
-<p>placeholder</p>
+
+<!-- Portal Switcher -->
+<div class="portal-switcher">
+  <button class="portal-btn active" onclick="showPortal('customer')">고객 포털</button>
+  <button class="portal-btn" onclick="showPortal('manager')">담당자 포털</button>
+</div>
+
+<!-- ════════════════════════════════════════
+     CUSTOMER PORTAL
+════════════════════════════════════════ -->
+<div id="portal-customer" class="portal active">
+
+  <!-- 이메일 인증 화면 -->
+  <div class="screen" id="screen-customer-login">
+    <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;background:#F8F9FC;padding:20px;">
+      <div style="background:white;border-radius:16px;padding:40px;width:100%;max-width:420px;border:1px solid #E5E7EB;">
+        <div style="text-align:center;margin-bottom:28px;">
+          <div style="font-size:28px;font-weight:800;color:#1E3A5F;letter-spacing:-0.5px;">SentBiz</div>
+          <div style="font-size:13px;color:#6B7280;margin-top:6px;">서류 제출 포털</div>
+        </div>
+        <div style="margin-bottom:16px;">
+          <label class="label">이메일 주소</label>
+          <input class="input" type="email" placeholder="your@company.com" value="customer@example.com" />
+        </div>
+        <button class="btn btn-primary" style="width:100%;margin-bottom:12px;" onclick="showScreen('screen-customer-verify')">인증 코드 발송</button>
+        <p style="font-size:11px;color:#9CA3AF;text-align:center;">등록된 이메일로 6자리 인증 코드가 발송됩니다.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- OTP 인증 화면 -->
+  <div class="screen hidden" id="screen-customer-verify">
+    <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;background:#F8F9FC;padding:20px;">
+      <div style="background:white;border-radius:16px;padding:40px;width:100%;max-width:420px;border:1px solid #E5E7EB;">
+        <div style="text-align:center;margin-bottom:28px;">
+          <div style="font-size:22px;font-weight:700;color:#1E3A5F;">인증 코드 입력</div>
+          <div style="font-size:12px;color:#6B7280;margin-top:6px;">customer@example.com 으로 발송된 6자리 코드를 입력하세요.</div>
+        </div>
+        <div style="display:flex;gap:8px;justify-content:center;margin-bottom:20px;">
+          <input style="width:44px;height:52px;border:1px solid #D1D5DB;border-radius:8px;text-align:center;font-size:22px;font-weight:700;color:#1E3A5F;" maxlength="1" value="4" />
+          <input style="width:44px;height:52px;border:1px solid #D1D5DB;border-radius:8px;text-align:center;font-size:22px;font-weight:700;color:#1E3A5F;" maxlength="1" value="2" />
+          <input style="width:44px;height:52px;border:1px solid #D1D5DB;border-radius:8px;text-align:center;font-size:22px;font-weight:700;color:#1E3A5F;" maxlength="1" value="8" />
+          <input style="width:44px;height:52px;border:1px solid #D1D5DB;border-radius:8px;text-align:center;font-size:22px;font-weight:700;color:#1E3A5F;" maxlength="1" value="1" />
+          <input style="width:44px;height:52px;border:1px solid #D1D5DB;border-radius:8px;text-align:center;font-size:22px;font-weight:700;color:#1E3A5F;" maxlength="1" value="5" />
+          <input style="width:44px;height:52px;border:1px solid #2563EB;border-radius:8px;text-align:center;font-size:22px;font-weight:700;color:#2563EB;" maxlength="1" value="9" />
+        </div>
+        <button class="btn btn-primary" style="width:100%;margin-bottom:12px;" onclick="showScreen('screen-customer-docs')">확인</button>
+        <p style="font-size:11px;color:#9CA3AF;text-align:center;cursor:pointer;text-decoration:underline;">코드를 받지 못하셨나요? 재발송</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 고객 서류 제출 화면 -->
+  <div class="screen hidden" id="screen-customer-docs">
+    <div style="background:#F8F9FC;min-height:100vh;">
+      <!-- 헤더 -->
+      <div style="background:white;border-bottom:1px solid #E5E7EB;padding:14px 24px;display:flex;align-items:center;justify-content:space-between;">
+        <div>
+          <span style="font-size:20px;font-weight:800;color:#1E3A5F;">SentBiz</span>
+          <span style="font-size:11px;color:#6B7280;margin-left:10px;">서류 제출 포털</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span style="font-size:12px;color:#6B7280;">김철수님 (customer@example.com)</span>
+          <button class="btn btn-outline" style="font-size:11px;padding:5px 12px;" onclick="showScreen('screen-customer-login')">로그아웃</button>
+        </div>
+      </div>
+
+      <div style="max-width:720px;margin:0 auto;padding:28px 20px;">
+        <!-- 케이스 정보 -->
+        <div style="background:white;border-radius:12px;border:1px solid #E5E7EB;padding:20px;margin-bottom:20px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+            <div>
+              <div style="font-size:16px;font-weight:700;color:#1E3A5F;">계약 온보딩 서류 제출</div>
+              <div style="font-size:12px;color:#6B7280;margin-top:2px;">케이스번호: 2024-0042 · 담당자: 이민준</div>
+            </div>
+            <span class="badge badge-collecting">서류 수집 중</span>
+          </div>
+          <!-- 진행률 -->
+          <div style="margin-top:8px;">
+            <div style="display:flex;justify-content:space-between;margin-bottom:5px;">
+              <span style="font-size:11px;color:#6B7280;">전체 진행률</span>
+              <span style="font-size:11px;font-weight:600;color:#1E3A5F;">3 / 6 제출 완료</span>
+            </div>
+            <div class="progress-bar"><div class="progress-fill" style="width:50%;background:#F59E0B;"></div></div>
+          </div>
+        </div>
+
+        <!-- 서류 목록 -->
+        <div style="background:white;border-radius:12px;border:1px solid #E5E7EB;overflow:hidden;">
+          <div style="padding:14px 18px;border-bottom:1px solid #F3F4F6;font-size:13px;font-weight:600;color:#374151;">제출 서류 목록</div>
+
+          <!-- 승인된 서류 -->
+          <div class="doc-row">
+            <div style="display:flex;align-items:center;gap:10px;flex:1;">
+              <span style="font-size:18px;">📄</span>
+              <div>
+                <div class="doc-name">사업자등록증</div>
+                <div class="doc-meta">필수 · 업로드: 2024-01-15 · biz_cert.pdf (245KB)</div>
+              </div>
+            </div>
+            <span class="badge badge-approved">승인</span>
+          </div>
+
+          <!-- 승인된 서류 -->
+          <div class="doc-row">
+            <div style="display:flex;align-items:center;gap:10px;flex:1;">
+              <span style="font-size:18px;">📄</span>
+              <div>
+                <div class="doc-name">법인등기부등본</div>
+                <div class="doc-meta">필수 · 업로드: 2024-01-15 · corporate_register.pdf (512KB)</div>
+              </div>
+            </div>
+            <span class="badge badge-approved">승인</span>
+          </div>
+
+          <!-- 반려된 서류 -->
+          <div class="doc-row" style="background:#FFF7F7;">
+            <div style="display:flex;align-items:flex-start;gap:10px;flex:1;">
+              <span style="font-size:18px;">📄</span>
+              <div>
+                <div class="doc-name">재무제표 (최근 2년)</div>
+                <div class="doc-meta">필수 · 업로드: 2024-01-14</div>
+                <div style="font-size:11px;color:#EF4444;margin-top:3px;">⚠ 반려 사유: 2023년도 재무제표가 누락되었습니다. 2022~2023년 2개년 재무제표를 모두 제출해 주세요.</div>
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;">
+              <span class="badge badge-rejected">반려</span>
+              <button class="btn btn-primary" style="font-size:11px;padding:5px 10px;">재업로드</button>
+            </div>
+          </div>
+
+          <!-- 검토 중인 서류 -->
+          <div class="doc-row">
+            <div style="display:flex;align-items:center;gap:10px;flex:1;">
+              <span style="font-size:18px;">📄</span>
+              <div>
+                <div class="doc-name">인감증명서</div>
+                <div class="doc-meta">필수 · 업로드: 2024-01-16 · seal_certificate.pdf (189KB)</div>
+              </div>
+            </div>
+            <span class="badge badge-reviewing">검토 중</span>
+          </div>
+
+          <!-- 미제출 서류 (업로드 존) -->
+          <div class="doc-row" style="flex-direction:column;align-items:stretch;">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+              <div style="display:flex;align-items:center;gap:10px;">
+                <span style="font-size:18px;">📄</span>
+                <div>
+                  <div class="doc-name">주주명부</div>
+                  <div class="doc-meta">필수 · 미제출</div>
+                </div>
+              </div>
+              <span class="badge badge-pending">미제출</span>
+            </div>
+            <div class="upload-zone">
+              <div style="font-size:24px;margin-bottom:6px;">📎</div>
+              <div style="font-size:12px;font-weight:500;color:#374151;margin-bottom:3px;">파일을 드래그하거나 클릭하여 업로드</div>
+              <div style="font-size:11px;color:#9CA3AF;">PDF, JPG, PNG 지원 · 최대 20MB</div>
+            </div>
+          </div>
+
+          <!-- 선택 서류 미제출 -->
+          <div class="doc-row">
+            <div style="display:flex;align-items:center;gap:10px;flex:1;">
+              <span style="font-size:18px;">📄</span>
+              <div>
+                <div class="doc-name">기타 참고 서류</div>
+                <div class="doc-meta">선택 · 미제출</div>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span class="badge" style="background:#F3F4F6;color:#6B7280;">선택</span>
+              <button class="btn btn-outline" style="font-size:11px;padding:5px 10px;">업로드</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 안내 -->
+        <div style="margin-top:16px;padding:14px;background:#EFF6FF;border-radius:10px;border:1px solid #BFDBFE;">
+          <div style="font-size:12px;color:#1E40AF;font-weight:600;margin-bottom:4px;">📌 서류 제출 안내</div>
+          <div style="font-size:11px;color:#3B82F6;line-height:1.6;">
+            • 반려된 서류는 사유를 확인 후 재업로드 해주세요.<br>
+            • 서류 검토는 영업일 기준 1~2일 소요됩니다.<br>
+            • 문의사항은 담당자 이민준 (lmj@sentbiz.com) 으로 연락주세요.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- end portal-customer -->
+
+<!-- ════════════════════════════════════════
+     MANAGER PORTAL
+════════════════════════════════════════ -->
+<div id="portal-manager" class="portal hidden">
+  <div style="display:flex;height:100vh;overflow:hidden;">
+
+    <!-- 사이드바 -->
+    <div class="sidebar">
+      <div class="sidebar-logo">SentBiz</div>
+      <nav>
+        <a class="sidebar-item active" href="#">
+          <span class="sidebar-icon">📋</span> 케이스 목록
+        </a>
+        <a class="sidebar-item" href="#">
+          <span class="sidebar-icon">🔔</span> 알림
+          <span style="margin-left:auto;background:#EF4444;color:white;font-size:10px;padding:1px 5px;border-radius:99px;">3</span>
+        </a>
+        <a class="sidebar-item" href="#">
+          <span class="sidebar-icon">⚙️</span> 설정
+        </a>
+      </nav>
+      <div style="margin-top:auto;padding:12px;border-top:1px solid #2D4B6E;">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div style="width:28px;height:28px;border-radius:50%;background:#2563EB;display:flex;align-items:center;justify-content:center;color:white;font-size:11px;font-weight:700;">이</div>
+          <div>
+            <div style="font-size:12px;color:white;font-weight:600;">이민준</div>
+            <div style="font-size:10px;color:#94A3B8;">MANAGER</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 메인 콘텐츠 -->
+    <div style="flex:1;display:flex;flex-direction:column;overflow:hidden;">
+
+      <!-- 케이스 목록 화면 -->
+      <div id="screen-manager-list" class="screen" style="flex:1;display:flex;flex-direction:column;overflow:hidden;">
+        <!-- 상단 바 -->
+        <div style="height:52px;background:white;border-bottom:1px solid #E5E7EB;display:flex;align-items:center;padding:0 20px;gap:12px;flex-shrink:0;">
+          <div>
+            <span style="font-size:15px;font-weight:600;color:#1E3A5F;">케이스 목록</span>
+            <span style="font-size:11px;color:#9CA3AF;margin-left:6px;">전체 12건</span>
+          </div>
+          <div style="margin-left:auto;display:flex;align-items:center;gap:8px;">
+            <select class="input" style="padding:5px 10px;font-size:11px;width:auto;">
+              <option>전체 상태</option>
+              <option>서류 수집 중</option>
+              <option>서류 검토 중</option>
+              <option>협상 중</option>
+              <option>완료</option>
+            </select>
+            <select class="input" style="padding:5px 10px;font-size:11px;width:auto;">
+              <option>전체 유형</option>
+              <option>법인 사업자</option>
+              <option>개인 사업자</option>
+              <option>개인</option>
+            </select>
+            <button class="btn btn-primary" style="font-size:12px;padding:6px 14px;" onclick="showManagerScreen('screen-manager-new')">+ 케이스 생성</button>
+          </div>
+        </div>
+
+        <div style="flex:1;overflow-y:auto;padding:16px;">
+          <!-- 통계 카드 -->
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px;">
+            <div class="stat-card"><div class="stat-label">전체 케이스</div><div class="stat-value">12</div></div>
+            <div class="stat-card"><div class="stat-label">서류 수집 중</div><div class="stat-value" style="color:#D97706;">5</div></div>
+            <div class="stat-card"><div class="stat-label">검토 중</div><div class="stat-value" style="color:#7C3AED;">4</div></div>
+            <div class="stat-card"><div class="stat-label">완료</div><div class="stat-value" style="color:#059669;">3</div></div>
+          </div>
+
+          <!-- 케이스 테이블 -->
+          <div class="card" style="overflow:hidden;padding:0;">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>케이스 ID</th><th>고객명</th><th>유형</th><th>상태</th><th>서류 진행률</th><th>마지막 활동</th><th></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr onclick="showManagerScreen('screen-manager-detail')" style="cursor:pointer;">
+                  <td><span style="color:#2563EB;font-weight:600;">2024-0042</span></td>
+                  <td>김철수 <span style="color:#9CA3AF;">(주)센트비즈</span></td>
+                  <td><span class="badge" style="background:#DBEAFE;color:#1E40AF;">법인</span></td>
+                  <td><span class="badge badge-collecting">서류 수집 중</span></td>
+                  <td>
+                    <div style="display:flex;align-items:center;gap:6px;">
+                      <div class="progress-bar" style="width:80px;"><div class="progress-fill" style="width:50%;"></div></div>
+                      <span style="font-size:10px;color:#9CA3AF;">3/6</span>
+                    </div>
+                  </td>
+                  <td style="font-size:11px;color:#9CA3AF;">2시간 전</td>
+                  <td><button class="btn btn-outline" style="font-size:11px;padding:4px 10px;">보기</button></td>
+                </tr>
+                <tr style="cursor:pointer;">
+                  <td><span style="color:#2563EB;font-weight:600;">2024-0041</span></td>
+                  <td>박영희 <span style="color:#9CA3AF;">테크스타트(주)</span></td>
+                  <td><span class="badge" style="background:#DBEAFE;color:#1E40AF;">법인</span></td>
+                  <td><span class="badge badge-reviewing">서류 검토 중</span></td>
+                  <td>
+                    <div style="display:flex;align-items:center;gap:6px;">
+                      <div class="progress-bar" style="width:80px;"><div class="progress-fill" style="width:100%;background:#10B981;"></div></div>
+                      <span style="font-size:10px;color:#9CA3AF;">5/5</span>
+                    </div>
+                  </td>
+                  <td style="font-size:11px;color:#9CA3AF;">1일 전</td>
+                  <td><button class="btn btn-outline" style="font-size:11px;padding:4px 10px;">보기</button></td>
+                </tr>
+                <tr style="cursor:pointer;">
+                  <td><span style="color:#2563EB;font-weight:600;">2024-0040</span></td>
+                  <td>이건우</td>
+                  <td><span class="badge" style="background:#F3F4F6;color:#6B7280;">개인사업자</span></td>
+                  <td><span class="badge" style="background:#E0E7FF;color:#4338CA;">협상 중</span></td>
+                  <td>
+                    <div style="display:flex;align-items:center;gap:6px;">
+                      <div class="progress-bar" style="width:80px;"><div class="progress-fill" style="width:75%;background:#10B981;"></div></div>
+                      <span style="font-size:10px;color:#9CA3AF;">3/4</span>
+                    </div>
+                  </td>
+                  <td style="font-size:11px;color:#9CA3AF;">3일 전</td>
+                  <td><button class="btn btn-outline" style="font-size:11px;padding:4px 10px;">보기</button></td>
+                </tr>
+                <tr style="cursor:pointer;">
+                  <td><span style="color:#2563EB;font-weight:600;">2024-0039</span></td>
+                  <td>최유진 <span style="color:#9CA3AF;">(주)그린솔루션</span></td>
+                  <td><span class="badge" style="background:#DBEAFE;color:#1E40AF;">법인</span></td>
+                  <td><span class="badge" style="background:#D1FAE5;color:#065F46;">완료</span></td>
+                  <td>
+                    <div style="display:flex;align-items:center;gap:6px;">
+                      <div class="progress-bar" style="width:80px;"><div class="progress-fill" style="width:100%;background:#10B981;"></div></div>
+                      <span style="font-size:10px;color:#9CA3AF;">6/6</span>
+                    </div>
+                  </td>
+                  <td style="font-size:11px;color:#9CA3AF;">1주 전</td>
+                  <td><button class="btn btn-outline" style="font-size:11px;padding:4px 10px;">보기</button></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <!-- 케이스 상세 화면 -->
+      <div id="screen-manager-detail" class="screen hidden" style="flex:1;display:flex;flex-direction:column;overflow:hidden;">
+        <!-- 상단 바 -->
+        <div style="height:52px;background:white;border-bottom:1px solid #E5E7EB;display:flex;align-items:center;padding:0 20px;gap:10px;flex-shrink:0;">
+          <button class="btn btn-outline" style="font-size:11px;padding:4px 10px;" onclick="showManagerScreen('screen-manager-list')">← 목록</button>
+          <span style="font-size:14px;font-weight:600;color:#1E3A5F;">케이스 #2024-0042</span>
+          <span style="font-size:12px;color:#6B7280;">김철수 · (주)센트비즈</span>
+          <span class="badge badge-collecting" style="margin-left:4px;">서류 수집 중</span>
+          <div style="margin-left:auto;display:flex;gap:6px;">
+            <button class="btn btn-outline" style="font-size:11px;padding:5px 12px;">상태 변경</button>
+            <button class="btn btn-primary" style="font-size:11px;padding:5px 12px;">법률 검토 요청</button>
+          </div>
+        </div>
+
+        <div style="flex:1;display:flex;overflow:hidden;">
+          <!-- 좌측: 서류 패널 -->
+          <div style="width:480px;border-right:1px solid #E5E7EB;display:flex;flex-direction:column;overflow:hidden;">
+            <!-- 탭 -->
+            <div style="display:flex;border-bottom:1px solid #E5E7EB;background:white;flex-shrink:0;">
+              <button class="tab active" onclick="switchTab(this,'tab-docs')">서류</button>
+              <button class="tab" onclick="switchTab(this,'tab-nego')">협상</button>
+              <button class="tab" onclick="switchTab(this,'tab-memo')">메모</button>
+              <button class="tab" onclick="switchTab(this,'tab-timeline')">타임라인</button>
+            </div>
+
+            <!-- 서류 탭 -->
+            <div id="tab-docs" style="flex:1;overflow-y:auto;padding:12px;">
+              <!-- 진행률 -->
+              <div class="card" style="margin-bottom:12px;padding:14px;">
+                <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
+                  <span style="font-size:12px;font-weight:600;color:#374151;">서류 진행률</span>
+                  <span style="font-size:12px;color:#6B7280;">3 / 6 승인</span>
+                </div>
+                <div class="progress-bar"><div class="progress-fill" style="width:50%;"></div></div>
+              </div>
+
+              <!-- 서류 아이템들 -->
+              <div class="card" style="padding:0;overflow:hidden;margin-bottom:8px;">
+                <!-- 승인 -->
+                <div class="doc-row">
+                  <div style="flex:1;display:flex;align-items:center;gap:8px;">
+                    <span>📄</span>
+                    <div>
+                      <div class="doc-name">사업자등록증</div>
+                      <div class="doc-meta">biz_cert.pdf · 245KB · 2024-01-15</div>
+                    </div>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:6px;">
+                    <span class="badge badge-approved">승인</span>
+                    <button class="btn btn-outline" style="font-size:10px;padding:3px 8px;">보기</button>
+                  </div>
+                </div>
+                <!-- 검토 중 -->
+                <div class="doc-row" style="background:#FFFBEB;">
+                  <div style="flex:1;display:flex;align-items:flex-start;gap:8px;">
+                    <span>📄</span>
+                    <div>
+                      <div class="doc-name">재무제표</div>
+                      <div class="doc-meta">finance_2022.pdf · 1.2MB · 2024-01-16</div>
+                    </div>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:6px;">
+                    <span class="badge badge-reviewing">검토 중</span>
+                    <button class="btn btn-outline" style="font-size:10px;padding:3px 8px;">보기</button>
+                    <button class="btn btn-primary" style="font-size:10px;padding:3px 8px;background:#10B981;" onclick="showModal('modal-approve')">승인</button>
+                    <button class="btn btn-primary" style="font-size:10px;padding:3px 8px;background:#EF4444;" onclick="showModal('modal-reject')">반려</button>
+                  </div>
+                </div>
+                <!-- 미제출 -->
+                <div class="doc-row">
+                  <div style="flex:1;display:flex;align-items:center;gap:8px;">
+                    <span>📄</span>
+                    <div>
+                      <div class="doc-name">주주명부</div>
+                      <div class="doc-meta">필수 · 미제출</div>
+                    </div>
+                  </div>
+                  <span class="badge badge-pending">미제출</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 협상 탭 -->
+            <div id="tab-nego" style="flex:1;overflow-y:auto;padding:12px;display:none;">
+              <div class="card" style="margin-bottom:12px;padding:14px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+                  <span style="font-size:13px;font-weight:600;color:#374151;">수수료율 협상</span>
+                  <span class="badge" style="background:#E0E7FF;color:#4338CA;">협상 중</span>
+                </div>
+                <!-- 제안 목록 -->
+                <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;">
+                  <div class="nego-bubble nego-manager">
+                    <div style="font-size:11px;font-weight:600;margin-bottom:3px;">담당자 제안</div>
+                    <div style="font-size:14px;font-weight:700;">2.5%</div>
+                    <div class="nego-meta">2024-01-15 14:30 · 반려됨</div>
+                  </div>
+                  <div class="nego-bubble nego-customer">
+                    <div style="font-size:11px;font-weight:600;margin-bottom:3px;">고객 제안</div>
+                    <div style="font-size:14px;font-weight:700;">1.8%</div>
+                    <div class="nego-meta">2024-01-16 09:15 · 반려됨</div>
+                  </div>
+                  <div class="nego-bubble nego-manager">
+                    <div style="font-size:11px;font-weight:600;margin-bottom:3px;">담당자 제안</div>
+                    <div style="font-size:14px;font-weight:700;">2.2%</div>
+                    <div class="nego-meta">2024-01-16 11:00 · 대기 중</div>
+                  </div>
+                </div>
+                <div style="display:flex;gap:6px;">
+                  <input class="input" style="flex:1;font-size:12px;padding:7px 10px;" placeholder="새 제안 값 입력..." />
+                  <button class="btn btn-primary" style="font-size:12px;padding:7px 14px;">제안</button>
+                </div>
+              </div>
+
+              <button class="btn btn-outline" style="font-size:12px;width:100%;margin-top:4px;">+ 새 협상 항목 추가</button>
+            </div>
+
+            <!-- 메모 탭 -->
+            <div id="tab-memo" style="flex:1;overflow-y:auto;padding:12px;display:none;">
+              <div class="card" style="padding:14px;">
+                <div style="font-size:12px;font-weight:600;color:#374151;margin-bottom:8px;">내부 메모</div>
+                <textarea style="width:100%;min-height:200px;border:1px solid #E5E7EB;border-radius:8px;padding:10px;font-size:12px;color:#374151;resize:vertical;font-family:inherit;" placeholder="내부 메모를 입력하세요...">고객사가 2022년 재무제표만 보유 중. 2023년 재무제표는 회계사 작업 중으로 1주일 내 제출 예정이라고 함. 유선 확인 완료 (2024-01-16)</textarea>
+                <button class="btn btn-primary" style="font-size:12px;margin-top:8px;float:right;">저장</button>
+              </div>
+            </div>
+
+            <!-- 타임라인 탭 -->
+            <div id="tab-timeline" style="flex:1;overflow-y:auto;padding:12px;display:none;">
+              <div style="display:flex;flex-direction:column;gap:0;">
+                <div style="display:flex;gap:10px;padding-bottom:14px;position:relative;">
+                  <div style="width:8px;height:8px;border-radius:50%;background:#10B981;flex-shrink:0;margin-top:4px;"></div>
+                  <div style="position:absolute;left:3.5px;top:12px;bottom:0;width:1px;background:#E5E7EB;"></div>
+                  <div>
+                    <div style="font-size:12px;font-weight:600;color:#374151;">사업자등록증 승인</div>
+                    <div style="font-size:10px;color:#9CA3AF;">이민준 · 2024-01-15 15:20</div>
+                  </div>
+                </div>
+                <div style="display:flex;gap:10px;padding-bottom:14px;position:relative;">
+                  <div style="width:8px;height:8px;border-radius:50%;background:#EF4444;flex-shrink:0;margin-top:4px;"></div>
+                  <div style="position:absolute;left:3.5px;top:12px;bottom:0;width:1px;background:#E5E7EB;"></div>
+                  <div>
+                    <div style="font-size:12px;font-weight:600;color:#374151;">재무제표 반려</div>
+                    <div style="font-size:11px;color:#EF4444;">2023년도 자료 누락</div>
+                    <div style="font-size:10px;color:#9CA3AF;">이민준 · 2024-01-15 16:00</div>
+                  </div>
+                </div>
+                <div style="display:flex;gap:10px;padding-bottom:14px;">
+                  <div style="width:8px;height:8px;border-radius:50%;background:#F59E0B;flex-shrink:0;margin-top:4px;"></div>
+                  <div>
+                    <div style="font-size:12px;font-weight:600;color:#374151;">케이스 생성</div>
+                    <div style="font-size:10px;color:#9CA3AF;">이민준 · 2024-01-14 09:00</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 우측: 고객 정보 패널 -->
+          <div style="flex:1;overflow-y:auto;padding:16px;background:#F8F9FC;">
+            <div class="card" style="margin-bottom:12px;padding:16px;">
+              <div style="font-size:12px;font-weight:600;color:#374151;margin-bottom:12px;">고객 정보</div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                <div><div class="label" style="margin-bottom:2px;">고객명</div><div style="font-size:13px;color:#374151;">김철수</div></div>
+                <div><div class="label" style="margin-bottom:2px;">이메일</div><div style="font-size:13px;color:#2563EB;">customer@example.com</div></div>
+                <div><div class="label" style="margin-bottom:2px;">회사명</div><div style="font-size:13px;color:#374151;">(주)센트비즈</div></div>
+                <div><div class="label" style="margin-bottom:2px;">고객 유형</div><div style="font-size:13px;color:#374151;">법인 사업자</div></div>
+                <div><div class="label" style="margin-bottom:2px;">담당자</div><div style="font-size:13px;color:#374151;">이민준</div></div>
+                <div><div class="label" style="margin-bottom:2px;">생성일</div><div style="font-size:13px;color:#374151;">2024-01-14</div></div>
+              </div>
+            </div>
+
+            <!-- 링크 공유 -->
+            <div class="card" style="padding:14px;">
+              <div style="font-size:12px;font-weight:600;color:#374151;margin-bottom:8px;">고객 포털 링크</div>
+              <div style="display:flex;gap:6px;">
+                <input class="input" style="flex:1;font-size:11px;color:#6B7280;" readonly value="https://onboarding.sentbiz.com/case/abc123..." />
+                <button class="btn btn-outline" style="font-size:11px;padding:5px 10px;">복사</button>
+                <button class="btn btn-primary" style="font-size:11px;padding:5px 10px;">이메일 발송</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 새 케이스 생성 모달 화면 -->
+      <div id="screen-manager-new" class="screen hidden" style="flex:1;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.3);">
+        <div style="background:white;border-radius:16px;width:520px;padding:28px;box-shadow:0 20px 60px rgba(0,0,0,0.15);">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
+            <div style="font-size:16px;font-weight:700;color:#1E3A5F;">새 케이스 생성</div>
+            <button onclick="showManagerScreen('screen-manager-list')" style="background:none;border:none;cursor:pointer;font-size:18px;color:#9CA3AF;">✕</button>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;">
+            <div>
+              <label class="label">고객명 *</label>
+              <input class="input" placeholder="홍길동" />
+            </div>
+            <div>
+              <label class="label">회사명</label>
+              <input class="input" placeholder="(주)회사명" />
+            </div>
+            <div>
+              <label class="label">이메일 *</label>
+              <input class="input" type="email" placeholder="customer@company.com" />
+            </div>
+            <div>
+              <label class="label">고객 유형 *</label>
+              <select class="input">
+                <option>법인 사업자</option>
+                <option>개인 사업자</option>
+                <option>개인</option>
+              </select>
+            </div>
+          </div>
+          <div style="margin-bottom:16px;">
+            <label class="label">서류 템플릿</label>
+            <select class="input">
+              <option>법인 표준 (6종)</option>
+              <option>개인사업자 표준 (4종)</option>
+              <option>개인 표준 (3종)</option>
+            </select>
+          </div>
+          <div style="display:flex;gap:8px;justify-content:flex-end;">
+            <button class="btn btn-outline" onclick="showManagerScreen('screen-manager-list')">취소</button>
+            <button class="btn btn-primary" onclick="showManagerScreen('screen-manager-detail')">케이스 생성 및 링크 발송</button>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- end main content -->
+  </div><!-- end manager flex -->
+</div><!-- end portal-manager -->
+
+<!-- ════════════════════════════════════════
+     MODALS
+════════════════════════════════════════ -->
+
+<!-- 서류 승인 확인 모달 -->
+<div id="modal-approve" class="modal-overlay hidden">
+  <div class="modal-box">
+    <div style="font-size:15px;font-weight:700;color:#1E3A5F;margin-bottom:8px;">서류 승인</div>
+    <p style="font-size:13px;color:#6B7280;margin-bottom:16px;">재무제표를 승인하시겠습니까? 승인 후 고객에게 알림이 발송됩니다.</p>
+    <div style="display:flex;gap:8px;justify-content:flex-end;">
+      <button class="btn btn-outline" onclick="hideModal('modal-approve')">취소</button>
+      <button class="btn btn-primary" style="background:#10B981;" onclick="hideModal('modal-approve')">승인 확정</button>
+    </div>
+  </div>
+</div>
+
+<!-- 서류 반려 모달 -->
+<div id="modal-reject" class="modal-overlay hidden">
+  <div class="modal-box">
+    <div style="font-size:15px;font-weight:700;color:#1E3A5F;margin-bottom:8px;">서류 반려</div>
+    <p style="font-size:13px;color:#6B7280;margin-bottom:10px;">반려 사유를 입력해주세요. 고객에게 이메일로 안내됩니다.</p>
+    <textarea class="input" style="width:100%;min-height:100px;resize:vertical;margin-bottom:14px;" placeholder="예: 2023년도 재무제표가 누락되었습니다. 2022~2023년 2개년 자료를 모두 제출해 주세요."></textarea>
+    <div style="display:flex;gap:8px;justify-content:flex-end;">
+      <button class="btn btn-outline" onclick="hideModal('modal-reject')">취소</button>
+      <button class="btn btn-primary" style="background:#EF4444;" onclick="hideModal('modal-reject')">반려 처리</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════
+     JAVASCRIPT
+════════════════════════════════════════ -->
+<script>
+  // 포털 전환
+  function showPortal(name) {
+    document.querySelectorAll('.portal').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.portal-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('portal-' + name).classList.add('active');
+    event.target.classList.add('active');
+
+    if (name === 'customer') showScreen('screen-customer-login');
+    if (name === 'manager') showManagerScreen('screen-manager-list');
+  }
+
+  // 고객 포털 화면 전환
+  function showScreen(id) {
+    document.querySelectorAll('#portal-customer .screen').forEach(s => s.classList.add('hidden'));
+    const el = document.getElementById(id);
+    if (el) el.classList.remove('hidden');
+  }
+
+  // 담당자 포털 화면 전환
+  function showManagerScreen(id) {
+    document.querySelectorAll('#portal-manager .screen').forEach(s => s.classList.add('hidden'));
+    const el = document.getElementById(id);
+    if (el) el.classList.remove('hidden');
+  }
+
+  // 탭 전환
+  function switchTab(btn, tabId) {
+    const allTabs = btn.closest('[style*="border-bottom"]').querySelectorAll('.tab');
+    allTabs.forEach(t => t.classList.remove('active'));
+    btn.classList.add('active');
+
+    const tabPanel = btn.closest('.screen, [style*="flex:1"]');
+    const contents = ['tab-docs','tab-nego','tab-memo','tab-timeline'];
+    contents.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.style.display = 'none';
+    });
+    const target = document.getElementById(tabId);
+    if (target) target.style.display = 'flex';
+  }
+
+  // 모달
+  function showModal(id) {
+    document.getElementById(id).classList.remove('hidden');
+  }
+  function hideModal(id) {
+    document.getElementById(id).classList.add('hidden');
+  }
+  // 모달 바깥 클릭 닫기
+  document.addEventListener('click', function(e) {
+    if (e.target.classList.contains('modal-overlay')) {
+      e.target.classList.add('hidden');
+    }
+  });
+
+  // 초기화
+  showScreen('screen-customer-login');
+  showManagerScreen('screen-manager-list');
+</script>
 </body>
 </html>
